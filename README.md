@@ -8,96 +8,62 @@
 
 <p align="left"><strong>Turning Bits Into Products</strong></p>
 
-# remote-service
+# Remote Services
 
-Liga e desliga os **Remote Services** do dArkOS (SSH, Samba e filebrowser) numa tela só,
-no mesmo visual dos outros apps do dArkOS. Substitui, no menu Tools, o par
-`Enable Remote Services.sh` / `Disable Remote Services.sh`.
+Liga e desliga, com um botão, o **acesso remoto** ao aparelho: SSH, compartilhamento de arquivos pela
+rede (Samba) e o gerenciador de arquivos pelo navegador. Ótimo para copiar ROMs e saves pelo Wi-Fi,
+sem tirar o cartão. Substitui os itens `Enable Remote Services` e `Disable Remote Services` do menu Tools.
 
 | R36S | RG52 Mini |
 |---|---|
 | <img src="docs/previews/R36s-remote.png" alt="Remote Services no R36S" height="240"> | <img src="docs/previews/rg52-mini-remote.png" alt="Remote Services no RG52 Mini" height="240"> |
 
-## Aparelhos
+## 🎮 Aparelhos
 
-O app funciona em **qualquer aparelho com dArkOS**, inclusive modelos ainda sem perfil. Fora do dArkOS ele mostra **DEVICE INCOMPATIBLE** e não executa nenhum `sudo systemctl`. A tela se adapta a 16:9, 4:3 e 3:2.
+Funciona em **qualquer aparelho com dArkOS**, e a tela se adapta ao formato de cada um. Fora do
+dArkOS o app mostra **DEVICE INCOMPATIBLE** e não faz nada.
 
-O aparelho é identificado por `--device`, `/home/ark/.config/.DEVICE`, hostname e chip, nesta ordem. Os perfis ficam em `src/devices/`, pasta idêntica em led-rgb, remote-services e system-info. Use `--device ID` (`rg52mini`, `rg43`, `r36s`, `rgb10`, `a10mini`, `rk3566`, `generic`) ou `DEVICE_PROFILE=ID` no script para forçar um perfil.
+## 📥 Como instalar
 
-## Como usar
+1. Abra a página da [última versão](https://github.com/tbipsoft/remote-services/releases/latest)
+   (no GitHub, é o link **Releases** na coluna da direita).
+2. Em **Assets**, baixe o arquivo `remote-services.tar.gz` e extraia. Dentro há dois arquivos:
+   - `remote-services`: o programa;
+   - `Remote Services.sh`: o script que abre o programa pelo menu.
+3. Coloque o cartão microSD no computador. Na raiz dele, abra a pasta `roms/tools`, crie
+   dentro dela uma pasta `Tbip` (se ainda não existir) e copie os dois arquivos para lá.
+4. Devolva o cartão ao aparelho e ligue. Abra o menu do sistema (geralmente pelo botão
+   **Start**) e vá em **Options → Tools**. Se deu tudo certo, aparece a pasta **Tbip** com o
+   **Remote Services** dentro.
 
-| Botão | Ação |
+## 🕹️ Como usar
+
+| Botão | O que faz |
 |---|---|
-| **A** (ou Enter / Espaço / toque no interruptor) | Ligar se estiver desligado ou parcial; desligar se estiver ligado |
-| **B** (ou Start / Esc) | Sair (bloqueado enquanto uma ação está rodando) |
+| **A** (ou toque no interruptor) | liga os serviços se estiverem desligados; desliga se estiverem ligados |
+| **B** ou **Start** | sai (espere a ação terminar) |
 
-A tela mostra o interruptor grande (ON / OFF / PARTIAL), o estado de cada serviço
-(SSH porta 22, Samba porta 445, File browser porta 80), o IP da rede e os comandos para
-conectar (`ssh ark@IP`, `http://IP`, `smb://IP`). Sem Wi-Fi, ligar é recusado com a mesma
-orientação do script original.
+A tela mostra o interruptor grande (**ON**, **OFF** ou **PARTIAL**, quando só parte dos serviços
+está ligada), o estado de cada serviço e o endereço IP do aparelho. Para ligar, o aparelho precisa
+estar conectado ao **Wi-Fi**.
 
-## O que cada ação faz (igual aos scripts originais)
+Com os serviços ligados, no computador (na mesma rede Wi-Fi):
 
-**Ligar:** `systemctl enable/start NetworkManager-wait-online`, `timedatectl set-ntp 1`,
-`start smbd`, `start nmbd`, `start ssh.service` e
-`filebrowser -a 0.0.0.0 -p 80 -d /home/ark/.config/filebrowser.db -r /` em segundo plano.
+- **Navegador:** abra `http://IP` para ver e copiar arquivos;
+- **Pasta de rede:** `smb://IP` (Mac/Linux) ou `\\IP` (Windows);
+- **SSH:** `ssh ark@IP`.
 
-**Desligar:** `pkill filebrowser`, `stop ssh.service`, `stop smbd`, `stop nmbd`,
-`timedatectl set-ntp 0` e `disable/stop NetworkManager-wait-online`.
+Troque `IP` pelo endereço mostrado na tela. Os serviços ficam ligados até você desligar pelo app ou
+reiniciar o aparelho.
 
-Tudo roda com `sudo -n` (sem pedir senha; o usuário `ark` já tem sudo livre). Os efeitos
-duram até o próximo boot, como nos scripts originais (os `enable` dos serviços continuam
-comentados). Passos obrigatórios que falham param a ação e mostram o erro; os opcionais
-(NTP, wait-online) só viram aviso.
+## 💬 Encontrou um problema ou tem uma sugestão?
 
-O estado vem de `/proc` (processos `sshd`, `smbd`, `filebrowser`), sem root.
+Se algo não funcionou no seu aparelho ou você tem uma ideia para melhorar o app,
+[abra uma issue](https://github.com/tbipsoft/remote-services/issues) ou mande um e-mail para
+[tbipsoft@gmail.com](mailto:tbipsoft@gmail.com). Ao relatar uma falha, diga o
+modelo do aparelho, a versão do app e, se possível, o que aparece em `/tmp/remote-services.log`.
 
-## Instalação
-
-1. Compile no aparelho: `cargo build --release` (precisa de `libsdl2-dev`).
-2. Copie `target/release/remote-service` para uma pasta `remote-service/` ao lado do script
-   `scripts/Remote Services.sh` no menu Tools (ou `/opt/remote-service/remote-service`).
-3. `chmod +x "Remote Services.sh"`. Para trocar o destaque: `ACCENT=teal`.
-
-## Linha de comando
-
-```
-remote-service --status       # imprime on / partial / off (código 0 se algum serviço roda)
-remote-service --enable       # liga sem abrir a tela
-remote-service --disable      # desliga sem abrir a tela
-remote-service --dry-run      # simula tudo, não executa nada (para testar no PC)
-remote-service --dry-run --no-network
-```
-
-## Ícone na barra de cima (Wi-Fi / energia / bateria)
-
-Quem desenha esses ícones é o **EmulationStation**, não os scripts: ele os pinta como
-bitmaps 32x16 no `swapBuffers` do `Renderer_GLES10.cpp`. Por isso o ícone exige um patch
-pequeno no ES (pasta `es-patch/`):
-
-* o app mantém o arquivo `/tmp/remote-service.on` (existe quando algum serviço está rodando;
-  atualizado ao abrir o app, a cada ação e em `--status`). `/tmp` é limpo no boot e os
-  serviços também voltam desligados, então os dois nunca ficam fora de sincronia depois
-  de um reinício;
-* o patch (`es-patch/remote-service-indicator.patch`) adiciona `RemoteIcon.h` (ícone de
-  terminal `>_`) e um bloco que o desenha no slot livre `w - 135`, à esquerda do Wi-Fi
-  (`w - 100`), da energia (`w - 65`) e da bateria (`w - 32`); sem o arquivo, o slot fica
-  em branco, ou seja, nada aparece.
-
-Aplicar: `git apply es-patch/remote-service-indicator.patch` na raiz do código do ES e
-recompilar. Se alguém ligar os serviços pelos scripts antigos, o arquivo só é atualizado
-na próxima vez que o app (ou `remote-service --status`) rodar.
-
-## Verificado e não verificado
-
-* 27 testes automáticos (estado por `/proc` falso, rota padrão, planos de comandos,
-  ligar/desligar/falhas na simulação, arquivo de estado, desenho da tela e clique).
-* O patch do ES foi checado com `git apply --check` no código do fork
-  `christianhaitian/EmulationStation-fcamod`, **mas não foi compilado**, e esse fork é o
-  da linha Odroid Go (go2/DRM). Não confirmei que o ES do dArkOS usa o
-  mesmo `Renderer_GLES10.cpp` e as mesmas posições.
-* Não testado no aparelho: os comandos reais com `sudo -n`, a tela no KMSDRM e o
-  launcher dentro do EmulationStation.
+Também aceitamos sugestões de **novos apps**: conte o que você gostaria de ter no seu aparelho.
 
 ---
 
@@ -105,9 +71,10 @@ Ferramentas open source para consoles portáteis com dArkOS
 
 A **Tbip** (*Turning Bits Into Products*, ou "transformando bits em produtos") desenvolve ferramentas **open source** para o [dArkOS](https://github.com/christianhaitian/dArkOS), sistema usado em consoles portáteis de jogos. Nosso objetivo é substituir telas de terminal e scripts por interfaces gráficas claras, feitas para usar com os botões do próprio aparelho.
 
-Todas as ferramentas são escritas em **Rust** e usam **SDL2**. Elas identificam o aparelho automaticamente, mostram apenas o que ele possui e adaptam o layout à tela. 
+Todas as ferramentas são escritas em **Rust** e usam **SDL2**. Elas identificam o aparelho automaticamente, mostram apenas o que ele possui e adaptam o layout à tela.
 
-
-## Open source
+## 🔓 Open source
 
 Nossos projetos são distribuídos sob a **licença MIT**. Você pode usar, estudar, modificar e redistribuir o código, inclusive em outros projetos, desde que mantenha o aviso de copyright e a licença.
+
+🛠️ Quer compilar, testar ou fazer um fork? O [guia de desenvolvimento](docs/desenvolvimento.md) explica como o app funciona por dentro.
