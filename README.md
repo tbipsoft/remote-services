@@ -56,6 +56,14 @@ Com os serviços ligados, no computador (na mesma rede Wi-Fi):
 Troque `IP` pelo endereço mostrado na tela. Os serviços ficam ligados até você desligar pelo app ou
 reiniciar o aparelho.
 
+> [!WARNING]
+> Com os serviços ligados, o aparelho fica **visível e acessível para qualquer pessoa na mesma rede
+> local**. O gerenciador de arquivos pelo navegador dá acesso a todos os arquivos do aparelho e, se a
+> senha padrão do dArkOS não foi trocada, qualquer um entra pelo SSH. Esse é o comportamento do próprio dArkOS: o app
+> liga os mesmos serviços, do mesmo jeito, que os itens `Enable Remote Services` e
+> `Disable Remote Services` do menu Tools. Use em redes de confiança (como a Wi-Fi de casa) e
+> **desligue os serviços quando terminar**, principalmente em redes públicas.
+
 🔔 Com o aparelho conectado à internet, o app avisa quando houver uma **versão nova**. Por enquanto a
 atualização é manual: baixe a versão nova e substitua os arquivos na pasta `Tbip`, como em
 [Como instalar](#-como-instalar).
