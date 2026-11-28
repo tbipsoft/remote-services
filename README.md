@@ -27,11 +27,12 @@ dArkOS o app mostra **DEVICE INCOMPATIBLE** e não faz nada.
 
 1. Abra a página da [última versão](https://github.com/tbipsoft/remote-services/releases/latest)
    (no GitHub, é o link **Releases** na coluna da direita).
-2. Em **Assets**, baixe o arquivo `remote-services.tar.gz` e extraia. Dentro há dois arquivos:
+2. Em **Assets**, baixe o arquivo `remote-services.tar.gz` e extraia. Dentro estão:
    - `remote-services`: o programa;
-   - `Remote Services.sh`: o script que abre o programa pelo menu.
+   - `Remote Services.sh`: o script que abre o programa pelo menu;
+   - `LICENSE` e `OFL-*.txt`: as licenças do app e das fontes (não precisam ir para o cartão).
 3. Coloque o cartão microSD no computador. Na raiz dele, abra a pasta `roms/tools`, crie
-   dentro dela uma pasta `Tbip` (se ainda não existir) e copie os dois arquivos para lá.
+   dentro dela uma pasta `Tbip` (se ainda não existir) e copie o programa e o script para lá.
 4. Devolva o cartão ao aparelho e ligue. Abra o menu do sistema (geralmente pelo botão
    **Start**) e vá em **Options → Tools**. Se deu tudo certo, aparece a pasta **Tbip** com o
    **Remote Services** dentro.
