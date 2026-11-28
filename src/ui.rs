@@ -467,7 +467,7 @@ pub fn render(pm: &mut Pixmap, fonts: &Fonts, v: &View, accent: Color, title: &s
         &crate::header::Header {
             left: g.x0,
             center: g.w / 2.0,
-            cy: cy,
+            cy,
             compact: g.compact,
             device: title,
             app: "REMOTE",
