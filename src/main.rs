@@ -15,7 +15,7 @@ use remote_services::{
     gfx::{Color, Fonts, Pixmap},
     remote::{self, Action, DryRunner, Progress, Runner, Shared, Svcs, SystemRunner},
     ui::{hits_switch_px, parse_accent, render, View, ACCENT},
-    Level,
+    update, Level,
 };
 use sdl2::{
     controller::{Button, GameController},
@@ -39,6 +39,8 @@ USO: remote-services [opcoes]
   --dry-run         simula: nao executa nada, so mexe no estado da tela
   --no-network      (com --dry-run) simula Wi-Fi desconectado
   --screenshot PPM  (depuracao) desenha um quadro 1280x720 sem janela e sai
+  --no-update-check nao procura versao nova no GitHub
+  --update-preview V  (depuracao) mostra o aviso de versao nova como se V fosse a nova
   -h, --help        esta ajuda
 ";
 
@@ -52,6 +54,8 @@ struct Args {
     dry: bool,
     no_net: bool,
     screenshot: Option<PathBuf>,
+    update_check: bool,
+    update_preview: Option<String>,
 }
 
 fn parse_args() -> Result<Args, String> {
@@ -65,6 +69,8 @@ fn parse_args() -> Result<Args, String> {
         dry: false,
         no_net: false,
         screenshot: None,
+        update_check: true,
+        update_preview: None,
     };
     let mut it = env::args().skip(1);
     while let Some(arg) = it.next() {
@@ -80,6 +86,8 @@ fn parse_args() -> Result<Args, String> {
             "--dry-run" => a.dry = true,
             "--no-network" => a.no_net = true,
             "--screenshot" => a.screenshot = Some(PathBuf::from(val("--screenshot")?)),
+            "--no-update-check" => a.update_check = false,
+            "--update-preview" => a.update_preview = Some(val("--update-preview")?),
             "-h" | "--help" => {
                 print!("{HELP}");
                 process::exit(0);
@@ -141,6 +149,31 @@ fn is_exit_key(k: Keycode) -> bool {
 
 fn is_toggle_key(k: Keycode) -> bool {
     matches!(k, Keycode::Return | Keycode::KpEnter | Keycode::Space)
+}
+
+/// Com o aviso de versao nova aberto: estas teclas, botoes ou um toque o fecham.
+fn dismisses_dialog(ev: &Event, no_gamepad: bool) -> bool {
+    match ev {
+        Event::KeyDown {
+            keycode: Some(k), ..
+        } => is_exit_key(*k) || is_toggle_key(*k),
+        Event::ControllerButtonDown { button, .. } => {
+            !no_gamepad && matches!(button, Button::A | Button::B | Button::Start)
+        }
+        Event::MouseButtonDown { .. } => true,
+        _ => false,
+    }
+}
+
+/// Eventos que continuam valendo com o aviso aberto (fechar a janela, redesenho, controles).
+fn passes_dialog(ev: &Event) -> bool {
+    matches!(
+        ev,
+        Event::Quit { .. }
+            | Event::Window { .. }
+            | Event::ControllerDeviceAdded { .. }
+            | Event::ControllerDeviceRemoved { .. }
+    )
 }
 
 const INCOMPATIBLE: &str = "dArkOS was not detected on this device.";
@@ -215,8 +248,15 @@ fn run(args: Args) -> Result<(), String> {
     if let Some(path) = &args.screenshot {
         let mut pm = Pixmap::new(1280, 720);
         draw(&mut pm, &snap(&rn, &progress));
+        if let Some(v) = &args.update_preview {
+            update::draw_dialog(&mut pm, &fonts, v, args.accent);
+        }
         return pm.write_ppm(path).map_err(|e| e.to_string());
     }
+
+    // Procura versao nova em segundo plano: a tela abre na hora e, sem rede, nada aparece.
+    let updates = update::spawn(args.update_check, args.update_preview.clone());
+    let mut dialog: Option<String> = None;
 
     let sdl = sdl2::init()?;
     let video = sdl.video()?;
@@ -281,7 +321,19 @@ fn run(args: Args) -> Result<(), String> {
     };
 
     while !quit {
+        if let Ok(v) = updates.try_recv() {
+            dialog = Some(v);
+            force = true;
+        }
         for ev in pump.poll_iter() {
+            // Com o aviso de versao nova aberto, a entrada so serve para fecha-lo.
+            if dialog.is_some() && !passes_dialog(&ev) {
+                if dismisses_dialog(&ev, args.no_gamepad) {
+                    dialog = None;
+                    force = true;
+                }
+                continue;
+            }
             match ev {
                 Event::Quit { .. } => quit = true,
                 Event::KeyDown {
@@ -356,6 +408,9 @@ fn run(args: Args) -> Result<(), String> {
         if force || shown.as_ref() != Some(&cur) {
             last_draw = Instant::now();
             draw(&mut pm, &cur);
+            if let Some(v) = &dialog {
+                update::draw_dialog(&mut pm, &fonts, v, args.accent);
+            }
             tex.update(None, pm.data(), pm.pitch())
                 .map_err(|e| e.to_string())?;
             canvas.copy(&tex, None, None)?;

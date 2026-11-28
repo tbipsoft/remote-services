@@ -5,5 +5,6 @@ pub mod gfx;
 pub mod header;
 pub mod remote;
 pub mod ui;
+pub mod update;
 
 pub use remote::{Level, Svcs};
